@@ -299,6 +299,33 @@ printf '1\n2\n3\n4\n5\n6\n7\n8\n' | xargs -P 8 -n 1 -I{} bash "$W/mx.sh" >/dev/n
 assert_file_absent "$SCOURSH_SCRATCH/violations" 'eight concurrent workers never overlap in the critical section'
 assert_eq 8 "$(wc -c <"$SCOURSH_SCRATCH/entered" | tr -d ' ')" 'and all eight got in'
 
+t_case 'mutual exclusion does not depend on the mkdir command being single-winner'
+# uutils `mkdir` (Ubuntu 26.04) exits 0 for every process that raced to create
+# one directory.  The shim makes that outcome certain rather than occasional.
+# The count is kept in a file, because a check that itself used `mkdir`, as the
+# case above does, would be fooled by the same defect.
+mkdir -p "$W/shim"
+cat >"$W/shim/mkdir" <<'SH'
+#!/bin/sh
+/bin/mkdir "$@" 2>/dev/null
+for last; do :; done
+[ -d "$last" ]
+SH
+chmod +x "$W/shim/mkdir"
+cat >"$W/mx-count.sh" <<SH
+source "$ROOT/lib/core.sh"
+for i in 1 2 3 4 5; do
+  mutex_acquire count
+  IFS= read -r n <"\$SCOURSH_SCRATCH/count" || n=0
+  printf '%s\n' "\$(( n + 1 ))" >"\$SCOURSH_SCRATCH/count"
+  mutex_release count
+done
+SH
+printf '0\n' >"$SCOURSH_SCRATCH/count"
+printf '1\n2\n3\n4\n5\n6\n7\n8\n' | PATH="$W/shim:$PATH" xargs -P 8 -n 1 -I{} bash "$W/mx-count.sh" >/dev/null 2>&1 || true
+assert_eq 40 "$(cat "$SCOURSH_SCRATCH/count")" \
+  'eight workers adding five each reach 40 - FAILS if a successful mkdir alone grants the lock, where concurrent updates overwrite each other'
+
 t_case 'the mutex retry loop uses the frozen msleep wrapper, not a literal sleep'
 assert_not_contains "$(cat "$ROOT/lib/core.sh")" 'sleep 0.05; waited=' \
   'tension 16 sample called `sleep 0.05` literally, contradicting its own capability layer'

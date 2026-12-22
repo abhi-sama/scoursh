@@ -1430,7 +1430,7 @@ _lock_reclaim() {
     if rm -rf -- "$claim" 2>/dev/null; then :; fi
   fi
   mkdir "$claim" 2>/dev/null || return 1
-  printf '%s %s\n' "$$" "$(now_epoch)" >"$claim/owner"
+  _lock_publish_owner "$claim" "$$" || return 1
   if [[ $(_lock_token "$d") == "$token" ]]; then
     if rm -rf -- "$d" 2>/dev/null; then :; fi
   fi
@@ -1445,12 +1445,30 @@ _token_slug() {
   printf '%s' "$t"
 }
 
+# `_lock_publish_owner DIR PID` - record PID as the owner of lock directory DIR,
+# or return 1 when another process already has.
+#
+# This, and not `mkdir`, is what decides who holds a lock.  POSIX makes mkdir(2)
+# single-winner, but the `mkdir` COMMAND need not be: the uutils coreutils that
+# Ubuntu 26.04 installs exit 0 for every process that raced to create one
+# directory, so two workers both entered the critical section and the request
+# budget, the rate limit and the breaker count were all overspent.  `noclobber`
+# opens the file with O_EXCL, in the shell itself, so exactly one create wins
+# whichever `mkdir` is installed.  It also stays exclusive when the directory was
+# released, or released and retaken, between the two steps: the create then
+# fails, or takes a lock that nobody else owns yet.
+_lock_publish_owner() {
+  local now
+  now=$(now_epoch)
+  ( set -o noclobber; printf '%s %s\n' "$2" "$now" >"$1/owner" ) 2>/dev/null
+}
+
 mutex_acquire() {
   local name=$1 d waited=0 ticks token
   d=$(_mutex_dir "$name")
   mkdir -p "$SCOURSH_SCRATCH/mx"
   ticks=$(( SCOURSH_MUTEX_TIMEOUT_SECONDS * 1000 / SCOURSH_MUTEX_TICK_MS ))
-  while ! mkdir "$d" 2>/dev/null; do
+  while ! { mkdir "$d" 2>/dev/null && _lock_publish_owner "$d" "$BASHPID"; }; do
     token=$(_lock_token "$d")
     if lock_is_stale "$d"; then
       if _lock_reclaim "$d" "$token"; then continue; fi
@@ -1459,7 +1477,6 @@ mutex_acquire() {
     waited=$(( waited + 1 ))
     (( waited < ticks )) || die "$SCOURSH_EXIT_INCOMPLETE" "mutex timeout: $name"
   done
-  printf '%s %s\n' "$BASHPID" "$(now_epoch)" >"$d/owner"
   return 0
 }
 
