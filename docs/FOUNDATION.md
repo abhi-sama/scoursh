@@ -2617,7 +2617,10 @@ The frozen path was `if lock_is_stale "$d"; then rm -rf "$d"; continue; fi`, whi
 lock: waiters W1 and W2 both judge one lock stale, W1 removes it and acquires, and W2 - already past its
 check - removes W1's freshly acquired lock and acquires too, putting two processes in the critical
 section.
-`mkdir` is atomic; the reclaim was not.
+mkdir(2) is atomic; the reclaim was not.
+The `mkdir` *command* cannot be relied on either: uutils coreutils, which Ubuntu 26.04 installs, can exit 0 for every process that raced to create one directory.
+So creating the directory only makes a process a candidate, and `_lock_publish_owner` in `lib/core.sh` decides the holder by creating the owner file with `noclobber` (`O_EXCL`).
+The sample below shows the reclaim logic, not that step.
 So reclaim now takes a **claim marker whose name embeds the token of the instance being reclaimed**:
 
 ```
