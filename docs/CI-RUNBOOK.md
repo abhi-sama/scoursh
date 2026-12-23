@@ -264,7 +264,7 @@ Nothing about the daily local runner changes when this happens: it keeps running
    Both legs of `tools/daily-suite.sh` run `tests/run-tests.sh` in full.
 5. **If it writes to `findings.jsonl` or affects fingerprints**, check it survives the cross-userland comparison: a GNU-only assumption fails on the BSD leg, not locally, and the comparison is byte-for-byte.
 6. **If it needs a tool outside scoursh's dependency set**, add a capability probe (`lib/core.sh`'s pattern for `rg`, `openssl`, `aws`, GNU `parallel`) rather than assuming it exists, and add it to `tools/daily-suite/gnu.dockerfile` so the GNU leg has it too - an image missing a tool turns real coverage into a silently skipped check.
-7. **Update `AGENTS.md`'s Tests section** so it does not drift from `tests/run-tests.sh --list`.
+7. **Update the [test guide](../agent-docs/testing.md)** so it does not drift from `tests/run-tests.sh --list`.
 
 ## What the suite covers
 

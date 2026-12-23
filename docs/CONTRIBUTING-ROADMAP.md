@@ -495,5 +495,5 @@ On a real identity provider this probe can create accounts or send messages, so 
 ## Keeping this file honest
 
 When a PR closes an entry here, delete the entry in the same PR and update `ROADMAP.md`.
-If an entry is part of a `docs/DESIGN.md` §13 step, also update the "Build order and where we are"
-section of `AGENTS.md` and its mirror in `docs/FOUNDATION.md`, as `AGENTS.md` requires.
+If an entry is part of a `docs/DESIGN.md` §13 step, also update
+[`agent-docs/build-history.md`](../agent-docs/build-history.md) and its mirror in `docs/FOUNDATION.md`, as `AGENTS.md` requires.

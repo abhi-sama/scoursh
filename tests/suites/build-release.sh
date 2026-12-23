@@ -261,7 +261,7 @@ for pair in scoursh:../scan.sh scoursh-vendor:../tools/vendor-engines.sh \
   assert_contains "$facts" "l $P/bin/${pair%%:*} 777 0 0 '' '' $EPOCH ${pair#*:}" \
     "bin/${pair%%:*} is a relative link to ${pair#*:}"
 done
-for bad in tests bench .github AGENTS.md CLAUDE.md CONTRIBUTING.md ROADMAP.md package.json \
+for bad in tests bench agent-docs .github AGENTS.md CLAUDE.md CONTRIBUTING.md ROADMAP.md package.json \
   tools/daily-suite.sh tools/gen-status.sh tools/build-release.sh tools/smoke-installed.sh \
   tools/dast-test-target.sh config/scope.conf state reports libexec/bash COPYING README-bash.txt; do
   if [[ $'\n'"$names" == *$'\n'"$P/$bad"$'\n'* || $'\n'"$names" == *$'\n'"$P/$bad/"* ]]; then
